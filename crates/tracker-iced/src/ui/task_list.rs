@@ -4,7 +4,7 @@ use crate::ui::style;
 use iced::widget::{
     button, checkbox, column, container, row, rule, scrollable, text, text_editor, text_input,
 };
-use iced::{Color, Element, Font, Length, font};
+use iced::{font, Color, Element, Font, Length};
 use iced_fonts::bootstrap;
 
 pub fn view(app: &App) -> Element<'_, Message> {

@@ -29,7 +29,9 @@ pub fn view(app: &App) -> Element<'_, Message> {
                 text(format!("{task_name} - {elapsed}")).width(Length::Fill),
                 button(bootstrap::journal_text()).on_press(Message::OpenNoteModal),
                 pause_resume_btn,
-                button(bootstrap::stop_fill()).on_press(Message::OpenStopPrompt).style(button::danger),
+                button(bootstrap::stop_fill())
+                    .on_press(Message::OpenStopPrompt)
+                    .style(button::danger),
             ]
             .padding(12)
             .spacing(8)

@@ -1,4 +1,4 @@
-use iced::{Background, Theme, widget::container};
+use iced::{widget::container, Background, Theme};
 
 pub fn active_row(theme: &Theme) -> container::Style {
     container::Style {

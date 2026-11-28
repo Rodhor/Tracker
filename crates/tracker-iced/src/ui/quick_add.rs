@@ -25,9 +25,10 @@ pub fn view(app: &App) -> Element<'_, Message> {
         .enumerate()
         .map(|(i, task)| {
             let btn = if i == selected {
-                let content: Element<Message> = row![bootstrap::play_fill(), text(task.name.as_str())]
-                    .spacing(8)
-                    .into();
+                let content: Element<Message> =
+                    row![bootstrap::play_fill(), text(task.name.as_str())]
+                        .spacing(8)
+                        .into();
                 button(content)
                     .width(Length::Fill)
                     .on_press(Message::StartTimer(task.id))
@@ -43,9 +44,12 @@ pub fn view(app: &App) -> Element<'_, Message> {
 
     if !input_text.is_empty() {
         let create_btn = if selected == filtered.len() {
-            let content: Element<Message> = row![bootstrap::plus_circle(), text(format!("Create \"{}\"", input_text))]
-                .spacing(8)
-                .into();
+            let content: Element<Message> = row![
+                bootstrap::plus_circle(),
+                text(format!("Create \"{}\"", input_text))
+            ]
+            .spacing(8)
+            .into();
             button(content)
                 .width(Length::Fill)
                 .on_press(Message::QuickAddConfirm)
@@ -67,7 +71,10 @@ pub fn view(app: &App) -> Element<'_, Message> {
             .on_input(Message::QuickAddInputChanged)
             .on_submit(Message::QuickAddConfirm),
         list,
-        row![button(bootstrap::x_circle()).on_press(Message::CloseQuickAdd).style(button::text),].spacing(8),
+        row![button(bootstrap::x_circle())
+            .on_press(Message::CloseQuickAdd)
+            .style(button::text),]
+        .spacing(8),
     ]
     .spacing(12)
     .padding(24)

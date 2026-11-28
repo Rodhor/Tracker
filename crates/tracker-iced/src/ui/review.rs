@@ -18,12 +18,16 @@ pub fn view(app: &App) -> Element<'_, Message> {
     };
 
     let header = row![
-        button(bootstrap::chevron_left()).on_press(Message::ReviewPrevDay).style(button::text),
+        button(bootstrap::chevron_left())
+            .on_press(Message::ReviewPrevDay)
+            .style(button::text),
         text(date_label).width(Length::Fill),
         button(bootstrap::chevron_right())
             .style(button::text)
             .on_press_maybe((app.review_date < today).then_some(Message::ReviewNextDay),),
-        button(bootstrap::x_lg()).on_press(Message::CloseReview).style(button::text),
+        button(bootstrap::x_lg())
+            .on_press(Message::CloseReview)
+            .style(button::text),
     ]
     .padding(12)
     .spacing(8);
@@ -80,8 +84,12 @@ pub fn view(app: &App) -> Element<'_, Message> {
                     let confirm_row = row![
                         text(format!("Delete '{task_name}' ({start_str} -> {end_str})?"))
                             .width(Length::Fill),
-                        button(text("Confirm delete")).on_press(Message::ConfirmDeleteEntry).style(button::danger),
-                        button(bootstrap::x_circle()).on_press(Message::CancelDeleteEntry).style(button::text)
+                        button(text("Confirm delete"))
+                            .on_press(Message::ConfirmDeleteEntry)
+                            .style(button::danger),
+                        button(bootstrap::x_circle())
+                            .on_press(Message::CancelDeleteEntry)
+                            .style(button::text)
                     ]
                     .padding(8)
                     .spacing(8);
@@ -116,8 +124,12 @@ pub fn view(app: &App) -> Element<'_, Message> {
                         text_editor(&app.editing_note_content)
                             .on_action(Message::EditNoteChanged)
                             .height(Length::Fixed(80.0)),
-                        button(bootstrap::check()).on_press(Message::SaveEditNote).style(button::primary),
-                        button(bootstrap::x_circle()).on_press(Message::CancelEditNote).style(button::text),
+                        button(bootstrap::check())
+                            .on_press(Message::SaveEditNote)
+                            .style(button::primary),
+                        button(bootstrap::x_circle())
+                            .on_press(Message::CancelEditNote)
+                            .style(button::text),
                     ]
                     .spacing(4)
                     .into()
@@ -125,7 +137,8 @@ pub fn view(app: &App) -> Element<'_, Message> {
                     // Regular row - note widget and delete button
                     let note_text = entry.notes.clone().unwrap_or_else(|| "-".to_string());
                     let copy_btn = entry.notes.as_ref().map(|note| {
-                        button(bootstrap::clipboard()).on_press(Message::CopyEntryNote(note.clone()))
+                        button(bootstrap::clipboard())
+                            .on_press(Message::CopyEntryNote(note.clone()))
                     });
                     column![
                         text(note_text).width(Length::Fill),

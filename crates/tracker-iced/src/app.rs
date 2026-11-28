@@ -6,7 +6,7 @@ use crate::ui::note_modal::NOTE_MODAL_ID;
 use crate::ui::quick_add::QUICK_ADD_ID;
 use crate::ui::stop_prompt::STOP_PROMPT_ID;
 use iced::widget::text_editor::Action;
-use iced::widget::{Id, column, container, rule, stack, text_editor};
+use iced::widget::{column, container, rule, stack, text_editor, Id};
 use iced::{Element, Length, Task};
 use uuid::Uuid;
 // --- The Model ---
@@ -283,11 +283,16 @@ impl App {
                 let note = {
                     let s = self.stop_prompt_note.text();
                     let s = s.trim().to_string();
-                    if s.is_empty() { None } else { Some(s) }
+                    if s.is_empty() {
+                        None
+                    } else {
+                        Some(s)
+                    }
                 };
                 let new_status = self.stop_prompt_status.clone();
 
-                let Some(current_entry_task_id) = self.active_entry.as_ref().map(|e| e.task_id) else {
+                let Some(current_entry_task_id) = self.active_entry.as_ref().map(|e| e.task_id)
+                else {
                     return Task::none();
                 };
                 self.stop_active_timer(note);
@@ -364,7 +369,11 @@ impl App {
                     let note = {
                         let s = self.editing_note_content.text();
                         let s = s.trim().to_string();
-                        if s.is_empty() { None } else { Some(s) }
+                        if s.is_empty() {
+                            None
+                        } else {
+                            Some(s)
+                        }
                     };
                     if let Some(entry) = self.entries.iter_mut().find(|e| e.id == id) {
                         entry.notes = note;

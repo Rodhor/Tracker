@@ -14,7 +14,9 @@ pub fn view(app: &App) -> Element<'_, Message> {
             .on_input(Message::TaskNameChanged)
             .on_submit(Message::SubmitNewTask)
             .width(Length::Fill),
-        button(bootstrap::clock_history()).on_press(Message::OpenReview).style(button::text),
+        button(bootstrap::clock_history())
+            .on_press(Message::OpenReview)
+            .style(button::text),
     ]
     .padding(8)
     .spacing(8)

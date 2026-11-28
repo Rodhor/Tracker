@@ -13,8 +13,12 @@ pub fn view(app: &App) -> Element<'_, Message> {
             .on_action(Message::NoteModalChanged)
             .height(Length::Fixed(160.0)),
         row![
-            button(text("Save")).on_press(Message::SaveNoteModal).style(button::primary),
-            button(bootstrap::x_circle()).on_press(Message::CancelNoteModal).style(button::text),
+            button(text("Save"))
+                .on_press(Message::SaveNoteModal)
+                .style(button::primary),
+            button(bootstrap::x_circle())
+                .on_press(Message::CancelNoteModal)
+                .style(button::text),
         ]
         .spacing(8),
     ]
