@@ -3,6 +3,7 @@ use crate::data::store::{self, AppData};
 use crate::data::task::{Task as AppTask, TaskStatus};
 pub use crate::message::{Message, Screen};
 use crate::ui::components::quick_add::{self, State as QuickAddState};
+use crate::ui::components::status_bar::{self, State as StatusBarState};
 use crate::ui::note_modal::NOTE_MODAL_ID;
 use crate::ui::stop_prompt::STOP_PROMPT_ID;
 use iced::widget::text_editor::Action;
@@ -16,7 +17,7 @@ pub struct App {
     pub(crate) tasks: Vec<AppTask>,
     pub(crate) entries: Vec<TimeEntry>,
     pub(crate) active_entry: Option<TimeEntry>,
-    pub(crate) new_task_input: String,
+    pub(crate) status_bar: status_bar::State,
 
     // Edit task panel - all None or Empty when no task is being edited
     pub(crate) editing_task_id: Option<Uuid>,
@@ -75,7 +76,7 @@ impl App {
             tasks: data.tasks,
             entries: data.entries,
             active_entry,
-            new_task_input: String::new(),
+            status_bar: StatusBarState::default(),
 
             // Edit task panel - all None or Empty when no task is being edited
             editing_task_id: None,
@@ -121,15 +122,18 @@ impl App {
         match message {
             // === Tracker screen ===
             // --- Task messages ---
-            Message::TaskNameChanged(value) => {
-                self.new_task_input = value;
-            }
-            Message::SubmitNewTask => {
-                let name = self.new_task_input.trim().to_string();
-                if !name.is_empty() {
-                    self.tasks.push(AppTask::new(name));
-                    self.new_task_input.clear();
-                    self.save();
+            Message::StatusBar(msg) => {
+                if let Some(action) = self
+                    .status_bar
+                    .update(msg, &self.entries, &self.active_entry)
+                {
+                    match action {
+                        status_bar::Action::SubmitTask(name) => {
+                            self.tasks.push(AppTask::new(name));
+                            self.save();
+                        }
+                        status_bar::Action::OpenReview => return Task::done(Message::OpenReview),
+                    }
                 }
             }
             Message::CycleStatus(task_id) => {
@@ -652,7 +656,12 @@ impl App {
                 rule::horizontal(1),
                 ui::task_list::view(self),
                 rule::horizontal(1),
-                ui::status_bar::view(self),
+                ui::components::status_bar::view(
+                    &self.status_bar,
+                    &self.entries,
+                    &self.active_entry
+                )
+                .map(Message::StatusBar),
             ]
             .spacing(0),
         )

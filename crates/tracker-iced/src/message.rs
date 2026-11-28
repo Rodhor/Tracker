@@ -1,5 +1,6 @@
 use crate::data::task::TaskStatus;
 use crate::ui::components::quick_add;
+use crate::ui::components::status_bar;
 use uuid::Uuid;
 
 #[derive(Debug, Clone)]
@@ -7,8 +8,6 @@ pub enum Message {
     // --- Tracker screen ---
     // Defaults
     Tick,
-    TaskNameChanged(String),
-    SubmitNewTask,
     StartTimer(Uuid),
     CycleStatus(Uuid),
     PauseTimer,
@@ -75,8 +74,9 @@ pub enum Message {
     // Copy to clipboard
     CopyEntryNote(String),
 
-    // Wrapper for quick_add messages
+    // Wrappers for components internal messages
     QuickAdd(quick_add::Message),
+    StatusBar(status_bar::Message),
 }
 
 #[derive(Debug, Clone, PartialEq)]
