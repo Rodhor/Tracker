@@ -1,4 +1,5 @@
 use crate::data::task::TaskStatus;
+use crate::ui::components::quick_add;
 use uuid::Uuid;
 
 #[derive(Debug, Clone)]
@@ -64,14 +65,6 @@ pub enum Message {
     ToggleReview,
     CloseActiveModal,
 
-    // Quick adds
-    OpenQuickAdd,
-    CloseQuickAdd,
-    QuickAddInputChanged(String),
-    QuickAddMoveUp,
-    QuickAddMoveDown,
-    QuickAddConfirm,
-
     // Time Editing
     OpenEditTime(Uuid),
     EditTimeStartChanged(String),
@@ -81,6 +74,9 @@ pub enum Message {
 
     // Copy to clipboard
     CopyEntryNote(String),
+
+    // Wrapper for quick_add messages
+    QuickAdd(quick_add::Message),
 }
 
 #[derive(Debug, Clone, PartialEq)]

@@ -2,8 +2,8 @@ use crate::data::entry::TimeEntry;
 use crate::data::store::{self, AppData};
 use crate::data::task::{Task as AppTask, TaskStatus};
 pub use crate::message::{Message, Screen};
+use crate::ui::components::quick_add::{self, State as QuickAddState};
 use crate::ui::note_modal::NOTE_MODAL_ID;
-use crate::ui::quick_add::QUICK_ADD_ID;
 use crate::ui::stop_prompt::STOP_PROMPT_ID;
 use iced::widget::text_editor::Action;
 use iced::widget::{column, container, rule, stack, text_editor, Id};
@@ -44,9 +44,7 @@ pub struct App {
     pub(crate) note_modal_content: text_editor::Content,
 
     // Quick add Task
-    pub(crate) quick_add_open: bool,
-    pub(crate) quick_add_input: String,
-    pub(crate) quick_add_selected: usize,
+    quick_add: QuickAddState,
 
     // Time Editing (Review screen)
     pub(crate) editing_time_id: Option<Uuid>,
@@ -99,10 +97,8 @@ impl App {
             note_modal_open: false,
             note_modal_content: text_editor::Content::new(),
 
-            // Quick add Task
-            quick_add_open: false,
-            quick_add_input: String::new(),
-            quick_add_selected: 0,
+            // Quick add
+            quick_add: QuickAddState::default(),
 
             // Time Editing
             editing_time_id: None,
@@ -151,9 +147,7 @@ impl App {
             // --- Timer messages ---
             Message::StartTimer(task_id) => {
                 // Reset quick add
-                self.quick_add_open = false;
-                self.quick_add_input.clear();
-                self.quick_add_selected = 0;
+                self.quick_add.close();
 
                 let already_tracking = self
                     .active_entry
@@ -495,56 +489,6 @@ impl App {
                     return Task::done(Message::SaveEditTime);
                 }
             }
-            Message::OpenQuickAdd => {
-                self.quick_add_open = true;
-                self.quick_add_input.clear();
-                self.quick_add_selected = 0;
-                return iced::widget::operation::focus(Id::new(QUICK_ADD_ID));
-            }
-            Message::CloseQuickAdd => {
-                self.quick_add_open = false;
-                self.quick_add_input.clear();
-                self.quick_add_selected = 0;
-            }
-            Message::QuickAddInputChanged(value) => {
-                self.quick_add_input = value;
-                self.quick_add_selected = 0;
-            }
-            Message::QuickAddMoveUp => {
-                if self.quick_add_selected > 0 {
-                    self.quick_add_selected -= 1
-                }
-            }
-            Message::QuickAddMoveDown => {
-                self.quick_add_selected = self.quick_add_selected.saturating_add(1)
-            }
-            Message::QuickAddConfirm => {
-                if self.quick_add_open {
-                    let input = self.quick_add_input.trim().to_string();
-                    let filtered: Vec<_> = self
-                        .tasks
-                        .iter()
-                        .filter(|t| t.name.to_lowercase().contains(&input.to_lowercase()))
-                        .collect();
-
-                    let task_id = if self.quick_add_selected < filtered.len() {
-                        filtered[self.quick_add_selected].id
-                    } else if !input.is_empty() {
-                        let task = crate::data::task::Task::new(input.clone());
-                        let id = task.id;
-                        self.tasks.push(task);
-                        id
-                    } else {
-                        return Task::none();
-                    };
-
-                    self.quick_add_open = false;
-                    self.quick_add_input.clear();
-                    self.quick_add_selected = 0;
-
-                    return Task::done(Message::StartTimer(task_id));
-                }
-            }
             Message::TogglePauseTimer => {
                 if let Some(entry) = &self.active_entry {
                     if entry.is_paused() {
@@ -565,8 +509,8 @@ impl App {
                     return Task::done(Message::CancelStop);
                 } else if self.note_modal_open {
                     return Task::done(Message::CancelNoteModal);
-                } else if self.quick_add_open {
-                    return Task::done(Message::CloseQuickAdd);
+                } else if self.quick_add.is_open() {
+                    return Task::done(Message::QuickAdd(quick_add::Message::Close));
                 } else if self.editing_note_id.is_some() {
                     return Task::done(Message::CancelEditNote);
                 } else if self.editing_time_id.is_some() {
@@ -669,6 +613,26 @@ impl App {
                 self.edit_time_start = String::new();
                 self.edit_time_end = String::new();
             }
+            Message::QuickAdd(message) => {
+                let should_focus = matches!(&message, &quick_add::Message::Open);
+                if let Some(action) = self.quick_add.update(message, &self.tasks) {
+                    match action {
+                        quick_add::Action::StartTask(id) => {
+                            return Task::done(Message::StartTimer(id))
+                        }
+                        quick_add::Action::CreateAndStart(name) => {
+                            let task = AppTask::new(name);
+                            let id = task.id;
+                            self.tasks.push(task);
+                            return Task::done(Message::StartTimer(id));
+                        }
+                    }
+                }
+
+                if should_focus {
+                    return iced::widget::operation::focus(Id::new(quick_add::QUICK_ADD_ID));
+                }
+            }
         }
 
         Task::none()
@@ -698,11 +662,15 @@ impl App {
         match (
             self.stop_prompt_open,
             self.note_modal_open,
-            self.quick_add_open,
+            self.quick_add.is_open(),
         ) {
             (true, false, false) => stack![base, ui::stop_prompt::view(self)].into(),
             (false, true, false) => stack![base, ui::note_modal::view(self)].into(),
-            (false, false, true) => stack![base, ui::quick_add::view(self)].into(),
+            (false, false, true) => stack![
+                base,
+                quick_add::view(&self.quick_add, &self.tasks).map(Message::QuickAdd)
+            ]
+            .into(),
             _ => base.into(),
         }
     }
@@ -735,12 +703,16 @@ impl App {
                     {
                         Some(Message::SubmitActiveEditor)
                     }
-                    keyboard::Key::Named(Named::ArrowUp) => Some(Message::QuickAddMoveUp),
-                    keyboard::Key::Named(Named::ArrowDown) => Some(Message::QuickAddMoveDown),
+                    keyboard::Key::Named(Named::ArrowUp) => {
+                        Some(Message::QuickAdd(quick_add::Message::MoveUp))
+                    }
+                    keyboard::Key::Named(Named::ArrowDown) => {
+                        Some(Message::QuickAdd(quick_add::Message::MoveDown))
+                    }
                     keyboard::Key::Named(Named::Escape) => Some(Message::CloseActiveModal),
                     keyboard::Key::Character(ref c) if status == Status::Ignored => {
                         match c.as_str() {
-                            "q" | "Q" => Some(Message::OpenQuickAdd),
+                            "q" | "Q" => Some(Message::QuickAdd(quick_add::Message::Open)),
                             "n" | "N" => Some(Message::OpenNoteModal),
                             "p" | "P" => Some(Message::TogglePauseTimer),
                             "s" | "S" => Some(Message::OpenStopPrompt),
